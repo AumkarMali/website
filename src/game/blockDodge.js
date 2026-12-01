@@ -316,7 +316,7 @@ export function spawnAlly(s, owner, x, y) {
 
 // AI players added from the game menu: Silver Chariot helpers with a random name. Their
 // ult is random from ALLY_ULTS, so never King Crimson.
-export const MAX_AI_PLAYERS = 10;
+export const MAX_AI_PLAYERS = 30;
 const AI_FIRST = ['Swift', 'Lucky', 'Crimson', 'Silent', 'Golden', 'Rapid', 'Iron', 'Neon', 'Shadow', 'Turbo', 'Pixel', 'Atomic'];
 const AI_LAST = ['Falcon', 'Otter', 'Comet', 'Viper', 'Panda', 'Rocket', 'Lynx', 'Bolt', 'Orca', 'Raven', 'Tiger', 'Fox'];
 const randomAiName = () =>
