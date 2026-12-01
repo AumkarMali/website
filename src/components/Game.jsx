@@ -456,6 +456,7 @@ const Game = ({ onClose }) => {
       // Menu AI players join once we know who runs the shared game (or after 3 s offline).
       let aiPending = aiCountRef.current;
       const loopStart = performance.now();
+      let lastAiCount = 0; // logged to the console whenever it changes
       const tick = (now) => {
         acc += now - last;
         last = now;
@@ -469,6 +470,11 @@ const Game = ({ onClose }) => {
           const events = queue.current;
           queue.current = [];
           const shown = step(state, events, io);
+          const aiNow = state.allies?.length ?? 0;
+          if (aiNow !== lastAiCount) {
+            console.log(`[Block dodge] AI players: ${aiNow}`);
+            lastAiCount = aiNow;
+          }
           if (state.exited) { onCloseRef.current(); return; } // sys.exit() closes the window
           if (shown) {
             screen.drawImage(off, 0, 0); // pygame.display.update()
