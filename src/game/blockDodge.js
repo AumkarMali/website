@@ -312,6 +312,21 @@ export function spawnAlly(s, owner, x, y) {
   });
 }
 
+// AI players added from the game menu: Silver Chariot helpers with a random name. Their
+// ult is random from ALLY_ULTS, so never King Crimson.
+export const MAX_AI_PLAYERS = 10;
+const AI_FIRST = ['Swift', 'Lucky', 'Crimson', 'Silent', 'Golden', 'Rapid', 'Iron', 'Neon', 'Shadow', 'Turbo', 'Pixel', 'Atomic'];
+const AI_LAST = ['Falcon', 'Otter', 'Comet', 'Viper', 'Panda', 'Rocket', 'Lynx', 'Bolt', 'Orca', 'Raven', 'Tiger', 'Fox'];
+const randomAiName = () =>
+  `${AI_FIRST[Math.floor(Math.random() * AI_FIRST.length)]} ${AI_LAST[Math.floor(Math.random() * AI_LAST.length)]}`;
+export function spawnAiPlayers(s, owner, n) {
+  const count = Math.max(0, Math.min(MAX_AI_PLAYERS, Math.floor(n)));
+  for (let i = 0; i < count; i += 1) {
+    spawnAlly(s, owner, 560 + Math.random() * 140, 100 + Math.random() * 360);
+    s.allies[s.allies.length - 1].name = randomAiName();
+  }
+}
+
 // ---- King Crimson rollback ----
 // The exact state at the moment T is pressed is kept here; erasing the future restores it.
 const kingSnapshots = new WeakMap();
@@ -1942,7 +1957,7 @@ export function step(s, events, io) {
       ctx.font = '12px Poppins, Arial, sans-serif';
       ctx.textBaseline = 'alphabetic';
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(`AI · ${a.score || 0}`, a.x + 25, a.y - 6);
+      ctx.fillText(`${a.name || 'AI'} · ${a.score || 0}`, a.x + 25, a.y - 6);
       ctx.globalAlpha = 1;
       ctx.textBaseline = 'middle';
       if (images.heart) {

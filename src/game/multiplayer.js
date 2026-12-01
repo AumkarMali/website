@@ -15,7 +15,7 @@
 //
 // Needs VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY (the publishable key is public).
 import { createClient } from '@supabase/supabase-js';
-import { BULLET_KEYS, getWorld, spawnScoreDrops, POWERUP_STEP, spawnAlly, ULT_WINDUP_FRAMES, KING_WINDUP_FRAMES, KILLER_FRAMES, D4C_FRAMES, CMOON_FRAMES, SLOW_FRAMES, ULT_MIN_TIMER, saveKingSnapshot, eraseKing, drawD4cOrbit } from './blockDodge';
+import { BULLET_KEYS, getWorld, spawnScoreDrops, POWERUP_STEP, spawnAlly, spawnAiPlayers, ULT_WINDUP_FRAMES, KING_WINDUP_FRAMES, KILLER_FRAMES, D4C_FRAMES, CMOON_FRAMES, SLOW_FRAMES, ULT_MIN_TIMER, saveKingSnapshot, eraseKing, drawD4cOrbit } from './blockDodge';
 
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -73,6 +73,7 @@ export function connect(name, onCount) {
   const ultSounds = []; // other players' Killer Queen / D4C activation clips
   const pickups = []; // host: power-up ids other players took since last frame
   const ultRequests = []; // host: player ids who pressed T since last frame
+  const aiRequests = []; // host: guests' menu AI players to spawn
   const eraseRequests = []; // host: King Crimson users who pressed T again to cancel
   const taken = new Map(); // guest: power-up id -> hold-until time
   let gameOver = false; // another player died
@@ -139,6 +140,10 @@ export function connect(name, onCount) {
     .on('broadcast', { event: 'erase' }, ({ payload: p }) => {
       if (p?.from && isHost()) eraseRequests.push(p.from);
     })
+    .on('broadcast', { event: 'addai' }, ({ payload: p }) => {
+      // a guest added AI players from the menu; the host owns the helpers, so it spawns them
+      if (p?.from && isHost()) aiRequests.push({ id: p.from, n: Number(p.n) || 0 });
+    })
     .on('presence', { event: 'sync' }, () => {
       const online = channel.presenceState();
       if (online[id]) synced = true;
@@ -165,6 +170,9 @@ export function connect(name, onCount) {
           if (gone.has(p.id) && p.type === 'slow') s.bulletSlow = Math.max(s.bulletSlow || 0, SLOW_FRAMES);
         }
         s.powerups = (s.powerups || []).filter((p) => !gone.has(p.id));
+      }
+      if (aiRequests.length && isHost()) {
+        for (const req of aiRequests.splice(0)) spawnAiPlayers(s, req.id, req.n);
       }
       if (ultRequests.length && isHost()) {
         for (const req of ultRequests.splice(0)) {
@@ -273,6 +281,12 @@ export function connect(name, onCount) {
       if (isHost() || !synced) return;
       holds.set(bullet, performance.now() + HIT_HOLD_MS);
       channel.send({ type: 'broadcast', event: 'hit', payload: { bullet } });
+    },
+
+    // Menu AI players: spawned here if we own the world, otherwise asked of the host.
+    addAiPlayers(s, n) {
+      if (isHost() || !synced) spawnAiPlayers(s, id, n);
+      else channel.send({ type: 'broadcast', event: 'addai', payload: { from: id, n } });
     },
 
     reportPickup(powerupId) {

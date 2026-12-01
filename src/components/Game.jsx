@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, RotateCcw, Users, X } from 'lucide-react';
-import { createState, step, FPS, WIDTH, HEIGHT, drawUltOverlay } from '../game/blockDodge';
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Bot, Minus, Plus, RotateCcw, Users, X } from 'lucide-react';
+import { createState, step, FPS, WIDTH, HEIGHT, drawUltOverlay, spawnAiPlayers, MAX_AI_PLAYERS } from '../game/blockDodge';
 import { setGameActive } from '../game/activity';
 // Supabase is only downloaded when the game opens, and only if it's configured.
 const MULTIPLAYER = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY);
@@ -311,6 +311,11 @@ const Game = ({ onClose }) => {
   const nameRef = useRef(name);
   nameRef.current = cleanName(name) || 'Player';
   const [players, setPlayers] = useState(1);
+  // AI players to add when the game starts (picked on the menu, remembered between games)
+  const [aiCount, setAiCount] = useState(() => Math.min(MAX_AI_PLAYERS, Number(localStorage.getItem('blockdodge-ai')) || 0));
+  const aiCountRef = useRef(aiCount);
+  aiCountRef.current = aiCount;
+  useEffect(() => { localStorage.setItem('blockdodge-ai', String(aiCount)); }, [aiCount]);
   useEffect(() => { localStorage.setItem(NAME_KEY, name); }, [name]);
   // A new onClose each parent render must not restart the game.
   const onCloseRef = useRef(onClose);
@@ -448,11 +453,19 @@ const Game = ({ onClose }) => {
       const frame = 1000 / FPS;
       let last = performance.now();
       let acc = 0;
+      // Menu AI players join once we know who runs the shared game (or after 3 s offline).
+      let aiPending = aiCountRef.current;
+      const loopStart = performance.now();
       const tick = (now) => {
         acc += now - last;
         last = now;
         let steps = 0;
         while (acc >= frame && steps < 5) {
+          if (aiPending > 0 && (!MULTIPLAYER || mp?.isSynced() || performance.now() - loopStart > 3000)) {
+            if (mp) mp.addAiPlayers(state, aiPending);
+            else spawnAiPlayers(state, io.selfId?.() ?? null, aiPending);
+            aiPending = 0;
+          }
           const events = queue.current;
           queue.current = [];
           const shown = step(state, events, io);
@@ -530,6 +543,28 @@ const Game = ({ onClose }) => {
         ) : (
           <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-5 overflow-y-auto bg-[#141019] p-5">
             <h2 className="text-center text-xl font-semibold text-white">Choose your ultimate</h2>
+            <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80">
+              <Bot size={16} className="text-orange-300" />
+              <span>Add AI players</span>
+              <button
+                onClick={() => setAiCount((n) => Math.max(0, n - 1))}
+                disabled={aiCount === 0}
+                className="rounded-md border border-white/15 p-1 hover:bg-white/10 disabled:opacity-30"
+                aria-label="Fewer AI players"
+              >
+                <Minus size={14} />
+              </button>
+              <span className="w-5 text-center font-semibold tabular-nums text-white" aria-live="polite">{aiCount}</span>
+              <button
+                onClick={() => setAiCount((n) => Math.min(MAX_AI_PLAYERS, n + 1))}
+                disabled={aiCount === MAX_AI_PLAYERS}
+                className="rounded-md border border-white/15 p-1 hover:bg-white/10 disabled:opacity-30"
+                aria-label="More AI players"
+              >
+                <Plus size={14} />
+              </button>
+              <span className="hidden text-xs text-white/40 sm:inline">random name and ultimate (no King Crimson)</span>
+            </div>
             <div className="grid w-full max-w-2xl gap-3 sm:grid-cols-3">
               <button
                 onClick={() => setCharacter('world')}
