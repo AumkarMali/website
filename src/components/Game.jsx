@@ -57,7 +57,7 @@ function createAudio() {
   let cmoonSource = null;
   // Silver Chariot's summon
   const silverGain = ac.createGain();
-  silverGain.gain.value = 1;
+  silverGain.gain.value = 2; // 2x the source volume
   silverGain.connect(ac.destination);
   let silverBuffer = null;
   let silverSource = null;
@@ -563,7 +563,7 @@ const Game = ({ onClose }) => {
               >
                 <Plus size={14} />
               </button>
-              <span className="hidden text-xs text-white/40 sm:inline">random name and ultimate (no King Crimson)</span>
+              <span className="hidden text-xs text-white/40 sm:inline">random name and ultimate (no King Crimson or time stop)</span>
             </div>
             <div className="grid w-full max-w-2xl gap-3 sm:grid-cols-3">
               <button

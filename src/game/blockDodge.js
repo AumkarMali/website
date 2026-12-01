@@ -250,9 +250,10 @@ const addBuff = (list, id, frames) => {
   if (!hasBuff(list, id)) list.push({ id, frames });
 };
 
-// A helper rolls any character except King Crimson, which is too complicated for the AI.
-// Silver Chariot is in the pool, so some helpers summon helpers of their own.
-const ALLY_ULTS = ['world', 'killer', 'd4c', 'cmoon', 'silver'];
+// A helper rolls any character except King Crimson (too complicated for the AI) and The
+// World (an AI shouldn't freeze the game). Silver Chariot is in the pool, so some helpers
+// summon helpers of their own.
+const ALLY_ULTS = ['killer', 'd4c', 'cmoon', 'silver'];
 // Each helper plays one of three plans and re-rolls it every 8-16 s:
 //   defense - escort a player and shoot whatever is flying at them
 //   attack  - roam the middle and clear enemy bullets
@@ -315,8 +316,8 @@ export function spawnAlly(s, owner, x, y) {
 }
 
 // AI players added from the game menu: Silver Chariot helpers with a random name. Their
-// ult is random from ALLY_ULTS, so never King Crimson.
-export const MAX_AI_PLAYERS = 30;
+// ult is random from ALLY_ULTS, so never King Crimson or The World.
+export const MAX_AI_PLAYERS = 50;
 const AI_FIRST = ['Swift', 'Lucky', 'Crimson', 'Silent', 'Golden', 'Rapid', 'Iron', 'Neon', 'Shadow', 'Turbo', 'Pixel', 'Atomic'];
 const AI_LAST = ['Falcon', 'Otter', 'Comet', 'Viper', 'Panda', 'Rocket', 'Lynx', 'Bolt', 'Orca', 'Raven', 'Tiger', 'Fox'];
 const randomAiName = () =>
