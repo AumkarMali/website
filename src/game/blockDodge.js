@@ -58,6 +58,7 @@ export const CMOON_FRAMES = 10 * 60; // C-Moon: 10 s of bullet gravity + absorpt
 const CMOON_ACCEL = 0.16; // px/frame^2 enemy bullets accelerate toward a C-Moon user
 const CMOON_MAX_SPEED = 6; // cap on the gravity velocity so they don't orbit wildly
 const CMOON_BOOST = 1.25; // C-Moon users move 25% faster while the buff is active
+const CMOON_PENDING_FRAMES = 45; // local immunity while a guest's C-Moon request reaches the host
 export const ULT_MIN_TIMER = 12; // s.timer gains 1.2 per second, so 12 ≈ 10 s of play
 const SLOW = 0.25; // everything but the King Crimson user runs at 25% speed
 const ULT_AUDIO_FRAMES = 307; // the clip is ~5.1 s
@@ -184,6 +185,7 @@ export function createState(ultType = 'world') {
     killerBuffs: [], // [{ id, frames }] players with Killer Queen's blast shots active
     d4cBuffs: [], // [{ id, frames }] players protected by D4C
     cMoonBuffs: [], // [{ id, frames }] players pulling and absorbing bullets with C-Moon
+    cMoonPending: 0, // local: frames of immunity between pressing T and the host's C-Moon
     allies: [], // AI helpers summoned by Silver Chariot (host-simulated, shared)
     ultRush: false, // someone passed ULT_RUSH_SCORE: every ultimate recharges 5 s faster
     gv1x: 0, gv1y: 0, // C-Moon gravity velocity added to each enemy bullet
@@ -545,6 +547,7 @@ function tryUlt(s, io, frozen, instant = false) {
     io.sfx?.(s.ultType); // local activation clip
     io.sendUltSound?.(s.ultType); // and the same clip on everyone else's screen
   }
+  if (s.ultType === 'cmoon') s.cMoonPending = CMOON_PENDING_FRAMES;
   if (io.startUlt?.(s, s.ultType)) return; // host took over, or a guest asked the host
   if (s.ultType === 'cmoon') addBuff(s.cMoonBuffs, selfId, CMOON_FRAMES);
   else if (s.ultType === 'd4c') addBuff(s.d4cBuffs, selfId, D4C_FRAMES);
@@ -868,7 +871,10 @@ export function step(s, events, io) {
   const killerOn = hasBuff(s.killerBuffs, selfId);
   const d4cOn = hasBuff(s.d4cBuffs, selfId);
   const cMoonOn = hasBuff(s.cMoonBuffs, selfId);
-  const cMoonActive = s.cMoonBuffs.length > 0;
+  // while any C-Moon runs nobody takes bullet damage; cMoonPending covers a guest's own
+  // press until the host's confirmation arrives, so the immunity starts the instant T is hit
+  const cMoonActive = s.cMoonBuffs.length > 0 || s.cMoonPending > 0;
+  if (s.cMoonPending > 0) s.cMoonPending = cMoonOn ? 0 : s.cMoonPending - 1;
 
   const stopped = s.timeStop > 0;
   const frozen = stopped && !isUlter(s);
@@ -1860,7 +1866,7 @@ export function step(s, events, io) {
         const cy = b.rect.y + b.rect.h / 2;
         spawnExplosion(s, { x: cx - 1, y: cy - 1, w: 2, h: 2 });
         io.sendBoom?.(cx, cy, false);
-        if (hasBuff(s.cMoonBuffs, a.id)) continue; // C-Moon absorbs the hit
+        if (s.cMoonBuffs.length) continue; // while any C-Moon runs, no one takes bullet damage
         a.hp -= 1;
         a.flash = 12;
         sfx('ricochet');
